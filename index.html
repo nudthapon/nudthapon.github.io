@@ -47,7 +47,336 @@
         href="https://drive.google.com/thumbnail?id=1U7KI5SFQA4RWjlDJXKUr0yNVzD9pe-fw&sz=w192">
     <link rel="apple-touch-icon" sizes="192x192"
         href="https://drive.google.com/thumbnail?id=1U7KI5SFQA4RWjlDJXKUr0yNVzD9pe-fw&sz=w192">
-    <!-- เพิ่มบรรทัดนี้ก่อน 
+    <!-- เพิ่มบรรทัดนี้ก่อน </head> -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <!-- ✅ Libraries (รวมครบ ไม่ซ้ำ) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.29.7/babel.min.js" crossorigin></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        if (typeof window !== 'undefined' && window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=0.8, maximum-scale=3.0, user-scalable=yes">
+    <title>Teacher Log - ระบบรายงานศูนย์การศึกษาพิเศษ</title>
+    <style>
+        /* 🎨 Modern EdTech Design System Variables */
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-soft: #eef2ff;
+            --secondary: #0ea5e9;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-main: #f1f5f9;
+            --surface: #ffffff;
+            --border-color: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        /* 💎 Global Typography & Reset */
+        * {
+            font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-main) !important;
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 💎 Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* 💎 Form Controls & Focus States */
+        input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+        select,
+        textarea {
+            transition: all 0.2s ease !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 0.625rem !important;
+            /* 10px */
+            background-color: #ffffff !important;
+            color: #1e293b !important;
+            padding: 0.55rem 0.85rem !important;
+            font-size: 0.925rem !important;
+            line-height: 1.5 !important;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--primary) !important;
+            outline: none !important;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
+        }
+
+        /* 💎 Card System */
+        .ui-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.03), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .ui-card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -6px rgba(79, 70, 229, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+        }
+
+        /* 💎 Modern Data Table (แก้ปัญหาตารางบีบอัดจาก table-layout: fixed เดิม) */
+        .table-container {
+            width: 100%;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 0.875rem;
+            border: 1px solid var(--border-color);
+            background-color: #ffffff;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100% !important;
+            table-layout: auto !important;
+            /* ✅ เปลี่ยนเป็น auto เพื่อให้คอลัมน์ยืดตามเนื้อหาอย่างเป็นระเบียบ */
+        }
+
+        thead th {
+            background-color: #f8fafc !important;
+            color: #475569 !important;
+            font-weight: 700 !important;
+            font-size: 0.8rem !important;
+            letter-spacing: 0.02em;
+            padding: 0.85rem 1rem !important;
+            border-bottom: 1px solid #e2e8f0 !important;
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 0.85rem 1rem !important;
+            border-bottom: 1px solid #f1f5f9 !important;
+            vertical-align: middle !important;
+            font-size: 0.9rem !important;
+            color: #1e293b;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none !important;
+        }
+
+        tbody tr:hover {
+            background-color: #f8fafc !important;
+        }
+
+        /* 💎 Report Table เฉพาะหน้ารายงานราชการ */
+        .report-table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            border: 1px solid #cbd5e1 !important;
+            background-color: #ffffff !important;
+            table-layout: auto !important;
+        }
+
+        .report-table th,
+        .report-table td {
+            border: 1px solid #cbd5e1 !important;
+            padding: 0.5rem 0.65rem !important;
+            vertical-align: middle !important;
+            font-size: 0.925rem !important;
+            line-height: 1.45 !important;
+        }
+
+        .report-table th {
+            background-color: #f1f5f9 !important;
+            color: #1e293b !important;
+            font-weight: 700 !important;
+            text-align: center !important;
+            padding: 0.625rem 0.5rem !important;
+        }
+
+        .report-table textarea {
+            width: 100% !important;
+            min-height: 68px !important;
+            font-size: 0.925rem !important;
+            line-height: 1.5 !important;
+            padding: 0.45rem 0.6rem !important;
+            border-radius: 0.375rem !important;
+            border: 1px solid #cbd5e1 !important;
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            resize: vertical !important;
+            font-family: 'Sarabun', sans-serif !important;
+            box-sizing: border-box !important;
+            transition: all 0.15s ease !important;
+        }
+
+        .report-table textarea:focus {
+            border-color: #4f46e5 !important;
+            outline: 2px solid rgba(79, 70, 229, 0.2) !important;
+            background-color: #faf5ff !important;
+        }
+
+        .report-table input:not([type="file"]):not([type="checkbox"]) {
+            width: 100% !important;
+            font-size: 0.925rem !important;
+            padding: 0.45rem 0.6rem !important;
+            border-radius: 0.375rem !important;
+            border: 1px solid #cbd5e1 !important;
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            font-family: 'Sarabun', sans-serif !important;
+            box-sizing: border-box !important;
+            transition: all 0.15s ease !important;
+        }
+
+        .report-table input:focus {
+            border-color: #4f46e5 !important;
+            outline: 2px solid rgba(79, 70, 229, 0.2) !important;
+            background-color: #faf5ff !important;
+        }
+
+        .input-cell {
+            width: 100% !important;
+            min-height: 2.25rem !important;
+            background: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 0.375rem !important;
+            outline: none !important;
+            padding: 0.45rem 0.6rem !important;
+            text-align: center !important;
+            font-size: 0.925rem !important;
+            color: #0f172a !important;
+            font-family: 'Sarabun', sans-serif !important;
+            box-sizing: border-box !important;
+        }
+
+        .input-cell.left {
+            text-align: left !important;
+        }
+
+        .input-cell:focus {
+            border-color: #4f46e5 !important;
+            outline: 2px solid rgba(79, 70, 229, 0.2) !important;
+            background-color: #faf5ff !important;
+        }
+
+        /* 💎 Badges & Pills */
+        .ui-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.2rem 0.65rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        /* 💎 Segmented Tab Bar */
+        .segmented-control {
+            display: inline-flex;
+            background-color: #f1f5f9;
+            padding: 0.25rem;
+            border-radius: 0.75rem;
+            border: 1px solid #e2e8f0;
+            gap: 0.25rem;
+        }
+
+        .segmented-btn {
+            padding: 0.45rem 1rem;
+            border-radius: 0.55rem;
+            font-size: 0.825rem;
+            font-weight: 700;
+            color: #64748b;
+            transition: all 0.15s ease;
+        }
+
+        .segmented-btn.active {
+            background-color: #ffffff;
+            color: var(--primary);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        }
+
+        /* 💎 Animations */
+        .animate-fade-in {
+            animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 🌀 Spinner */
+        .spinner-ring {
+            border: 3.5px solid rgba(79, 70, 229, 0.15);
+            border-top: 3.5px solid var(--primary);
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media print {
+            .print-hidden {
+                display: none !important;
+            }
+
+            body {
+                background: #ffffff !important;
+            }
+        }
+    </style>
+
     <script src="https://unpkg.com/dexie@4.0.10/dist/dexie.min.js"></script>
     <script>
       (function () {
@@ -781,335 +1110,6 @@
       })();
     </script>
 
-</head> -->
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet">
-    <!-- ✅ Libraries (รวมครบ ไม่ซ้ำ) -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone@7.29.7/babel.min.js" crossorigin></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script>
-        if (typeof window !== 'undefined' && window.pdfjsLib) {
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        }
-    </script>
-    <meta name="viewport" content="width=device-width, initial-scale=0.8, maximum-scale=3.0, user-scalable=yes">
-    <title>Teacher Log - ระบบรายงานศูนย์การศึกษาพิเศษ</title>
-    <style>
-        /* 🎨 Modern EdTech Design System Variables */
-        :root {
-            --primary: #4f46e5;
-            --primary-hover: #4338ca;
-            --primary-soft: #eef2ff;
-            --secondary: #0ea5e9;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
-            --bg-main: #f1f5f9;
-            --surface: #ffffff;
-            --border-color: #e2e8f0;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-        }
-
-        /* 💎 Global Typography & Reset */
-        * {
-            font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            box-sizing: border-box;
-        }
-
-        body {
-            background-color: var(--bg-main) !important;
-            color: var(--text-main);
-            margin: 0;
-            padding: 0;
-        }
-
-        /* 💎 Custom Scrollbars */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-
-        /* 💎 Form Controls & Focus States */
-        input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-        select,
-        textarea {
-            transition: all 0.2s ease !important;
-            border: 1px solid #cbd5e1 !important;
-            border-radius: 0.625rem !important;
-            /* 10px */
-            background-color: #ffffff !important;
-            color: #1e293b !important;
-            padding: 0.55rem 0.85rem !important;
-            font-size: 0.925rem !important;
-            line-height: 1.5 !important;
-        }
-
-        input:focus,
-        select:focus,
-        textarea:focus {
-            border-color: var(--primary) !important;
-            outline: none !important;
-            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
-        }
-
-        /* 💎 Card System */
-        .ui-card {
-            background: #ffffff;
-            border: 1px solid var(--border-color);
-            border-radius: 1rem;
-            box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.03), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
-            transition: box-shadow 0.2s ease, transform 0.2s ease;
-        }
-
-        .ui-card-hover:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 24px -6px rgba(79, 70, 229, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
-        }
-
-        /* 💎 Modern Data Table (แก้ปัญหาตารางบีบอัดจาก table-layout: fixed เดิม) */
-        .table-container {
-            width: 100%;
-            overflow-x: auto !important;
-            -webkit-overflow-scrolling: touch;
-            border-radius: 0.875rem;
-            border: 1px solid var(--border-color);
-            background-color: #ffffff;
-        }
-
-        table {
-            border-collapse: collapse;
-            width: 100% !important;
-            table-layout: auto !important;
-            /* ✅ เปลี่ยนเป็น auto เพื่อให้คอลัมน์ยืดตามเนื้อหาอย่างเป็นระเบียบ */
-        }
-
-        thead th {
-            background-color: #f8fafc !important;
-            color: #475569 !important;
-            font-weight: 700 !important;
-            font-size: 0.8rem !important;
-            letter-spacing: 0.02em;
-            padding: 0.85rem 1rem !important;
-            border-bottom: 1px solid #e2e8f0 !important;
-            white-space: nowrap;
-        }
-
-        tbody td {
-            padding: 0.85rem 1rem !important;
-            border-bottom: 1px solid #f1f5f9 !important;
-            vertical-align: middle !important;
-            font-size: 0.9rem !important;
-            color: #1e293b;
-        }
-
-        tbody tr:last-child td {
-            border-bottom: none !important;
-        }
-
-        tbody tr:hover {
-            background-color: #f8fafc !important;
-        }
-
-        /* 💎 Report Table เฉพาะหน้ารายงานราชการ */
-        .report-table {
-            width: 100% !important;
-            border-collapse: collapse !important;
-            border: 1px solid #cbd5e1 !important;
-            background-color: #ffffff !important;
-            table-layout: auto !important;
-        }
-
-        .report-table th,
-        .report-table td {
-            border: 1px solid #cbd5e1 !important;
-            padding: 0.5rem 0.65rem !important;
-            vertical-align: middle !important;
-            font-size: 0.925rem !important;
-            line-height: 1.45 !important;
-        }
-
-        .report-table th {
-            background-color: #f1f5f9 !important;
-            color: #1e293b !important;
-            font-weight: 700 !important;
-            text-align: center !important;
-            padding: 0.625rem 0.5rem !important;
-        }
-
-        .report-table textarea {
-            width: 100% !important;
-            min-height: 68px !important;
-            font-size: 0.925rem !important;
-            line-height: 1.5 !important;
-            padding: 0.45rem 0.6rem !important;
-            border-radius: 0.375rem !important;
-            border: 1px solid #cbd5e1 !important;
-            background-color: #ffffff !important;
-            color: #0f172a !important;
-            resize: vertical !important;
-            font-family: 'Sarabun', sans-serif !important;
-            box-sizing: border-box !important;
-            transition: all 0.15s ease !important;
-        }
-
-        .report-table textarea:focus {
-            border-color: #4f46e5 !important;
-            outline: 2px solid rgba(79, 70, 229, 0.2) !important;
-            background-color: #faf5ff !important;
-        }
-
-        .report-table input:not([type="file"]):not([type="checkbox"]) {
-            width: 100% !important;
-            font-size: 0.925rem !important;
-            padding: 0.45rem 0.6rem !important;
-            border-radius: 0.375rem !important;
-            border: 1px solid #cbd5e1 !important;
-            background-color: #ffffff !important;
-            color: #0f172a !important;
-            font-family: 'Sarabun', sans-serif !important;
-            box-sizing: border-box !important;
-            transition: all 0.15s ease !important;
-        }
-
-        .report-table input:focus {
-            border-color: #4f46e5 !important;
-            outline: 2px solid rgba(79, 70, 229, 0.2) !important;
-            background-color: #faf5ff !important;
-        }
-
-        .input-cell {
-            width: 100% !important;
-            min-height: 2.25rem !important;
-            background: #ffffff !important;
-            border: 1px solid #cbd5e1 !important;
-            border-radius: 0.375rem !important;
-            outline: none !important;
-            padding: 0.45rem 0.6rem !important;
-            text-align: center !important;
-            font-size: 0.925rem !important;
-            color: #0f172a !important;
-            font-family: 'Sarabun', sans-serif !important;
-            box-sizing: border-box !important;
-        }
-
-        .input-cell.left {
-            text-align: left !important;
-        }
-
-        .input-cell:focus {
-            border-color: #4f46e5 !important;
-            outline: 2px solid rgba(79, 70, 229, 0.2) !important;
-            background-color: #faf5ff !important;
-        }
-
-        /* 💎 Badges & Pills */
-        .ui-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.25rem;
-            padding: 0.2rem 0.65rem;
-            border-radius: 9999px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        /* 💎 Segmented Tab Bar */
-        .segmented-control {
-            display: inline-flex;
-            background-color: #f1f5f9;
-            padding: 0.25rem;
-            border-radius: 0.75rem;
-            border: 1px solid #e2e8f0;
-            gap: 0.25rem;
-        }
-
-        .segmented-btn {
-            padding: 0.45rem 1rem;
-            border-radius: 0.55rem;
-            font-size: 0.825rem;
-            font-weight: 700;
-            color: #64748b;
-            transition: all 0.15s ease;
-        }
-
-        .segmented-btn.active {
-            background-color: #ffffff;
-            color: var(--primary);
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-        }
-
-        /* 💎 Animations */
-        .animate-fade-in {
-            animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(4px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* 🌀 Spinner */
-        .spinner-ring {
-            border: 3.5px solid rgba(79, 70, 229, 0.15);
-            border-top: 3.5px solid var(--primary);
-            border-radius: 50%;
-            width: 42px;
-            height: 42px;
-            animation: spin 0.8s linear infinite;
-        }
-
-        @keyframes spin {
-            0% {
-                transform: rotate(0deg);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-
-        @media print {
-            .print-hidden {
-                display: none !important;
-            }
-
-            body {
-                background: #ffffff !important;
-            }
-        }
-    </style>
 </head>
 
 <body class="bg-slate-50">
