@@ -1064,27 +1064,27 @@
           return await Packer.toBlob(doc);
         };
 
-        window.exportHtmlToDocx = async (htmlContent, fileName = 'เอกสารราชการ.docx', options = {}) => {
-          const outName = String(fileName || 'เอกสารราชการ.docx').replace(/\.doc$/i, '.docx');
+        window.exportHtmlToDocx = async (htmlContent, fileName = 'เอกสารราชการ.doc', options = {}) => {
+          const outName = String(fileName || 'เอกสารราชการ.doc').replace(/\.docx$/i, '.doc');
           try {
             const embedded = await _embedImagesForWord(htmlContent || '');
             const cleaned = typeof ensureEmptyCellsDashed === 'function' ? ensureEmptyCellsDashed(embedded) : embedded;
-            const docxBlob = await _htmlToDocxBlob(cleaned, options);
-            const url = URL.createObjectURL(docxBlob);
+            const wordBlob = new Blob(['\ufeff', cleaned || ''], { type: 'application/msword;charset=utf-8' });
+            const url = URL.createObjectURL(wordBlob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = outName.endsWith('.docx') ? outName : (outName + '.docx');
+            link.download = outName.endsWith('.doc') ? outName : (outName + '.doc');
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             setTimeout(() => URL.revokeObjectURL(url), 5000);
           } catch (err) {
-            console.warn('DOCX export fallback to .doc:', err);
+            console.warn('Word export fallback:', err);
             const fallbackBlob = new Blob(['\ufeff', htmlContent || ''], { type: 'application/msword;charset=utf-8' });
             const url = URL.createObjectURL(fallbackBlob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = outName.replace(/\.docx$/i, '.doc');
+            link.download = outName.endsWith('.doc') ? outName : (outName + '.doc');
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -1806,11 +1806,16 @@
 
         const ensureEmptyCellsDashed = (htmlStr) => {
             if (!htmlStr) return '';
-            return htmlStr.replace(/<td\b([^>]*)>([\s\S]*?)<\/td>/gi, (match, attrs, content) => {
+            const hrdFtrBlocks = [];
+            const protectedHtml = String(htmlStr).replace(/<table[^>]*id=["']hrdftrtbl["'][^>]*>[\s\S]*?<\/table>/gi, (m) => {
+                hrdFtrBlocks.push(m);
+                return '__HRDFTR_BLOCK_' + (hrdFtrBlocks.length - 1) + '__';
+            });
+            const dashedResult = protectedHtml.replace(/<td\b([^>]*)>([\s\S]*?)<\/td>/gi, (match, attrs, content) => {
                 if (/border\s*:\s*none/i.test(attrs) || /border\s*:\s*0(?:px)?(?:\s|;|$)/i.test(attrs)) {
                     return match;
                 }
-                if (/<(img|table|canvas|svg|button|input)/i.test(content)) {
+                if (/mso-element\s*:/i.test(content) || /<(img|table|canvas|svg|button|input)/i.test(content)) {
                     return match;
                 }
                 const textContent = content.replace(/<[^>]+>/g, '').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
@@ -1818,16 +1823,17 @@
                     let newAttrs = attrs.replace(/\s*align\s*=\s*["'][^"']*["']/gi, '');
                     if (/style\s*=\s*["']/i.test(newAttrs)) {
                         newAttrs = newAttrs.replace(/style\s*=\s*(["'])(.*?)\1/i, (m, quote, styleVal) => {
-                            let cleanedStyle = styleVal.replace(/text-align\s*:\s*[^;]+;?/gi, '');
-                            return `style=${quote}${cleanedStyle};text-align:center;${quote}`;
+                            const cleanedStyle = styleVal.replace(/text-align\s*:\s*[^;]+;?/gi, '');
+                            return 'style=' + quote + cleanedStyle + ';text-align:center;' + quote;
                         });
                     } else {
-                        newAttrs = `${newAttrs} style="text-align:center;"`;
+                        newAttrs = newAttrs + ' style="text-align:center;"';
                     }
-                    return `<td${newAttrs} align="center"><p style="text-align:center;margin:0;mso-margin-top-alt:0;mso-margin-bottom-alt:0;">-</p></td>`;
+                    return '<td' + newAttrs + ' align="center"><p style="text-align:center;margin:0;mso-margin-top-alt:0;mso-margin-bottom-alt:0;">-</p></td>';
                 }
                 return match;
             });
+            return dashedResult.replace(/__HRDFTR_BLOCK_(\d+)__/g, (_, idx) => hrdFtrBlocks[Number(idx)] || '');
         };
 
         // ============================================================================
@@ -1887,7 +1893,7 @@
             page: SectionLandscape;
           }
           body, p, td, th, div, span, li, table {
-            font-family: "TH SarabunPSK", "TH Sarabun New", "Sarabun", sans-serif;
+            font-family: "TH SarabunIT๙", "TH SarabunPSK", "TH Sarabun New", "Sarabun", sans-serif;
             font-size: 16pt;
             line-height: 115%;
             mso-line-height-rule: exactly;
@@ -1949,12 +1955,8 @@
     `;
 
             if (isFullDoc) {
-                if (!contentToProcess.includes('SectionCover')) {
-                    if (contentToProcess.includes('@page')) {
-                        contentToProcess = contentToProcess.replace(/<style\b[^>]*>[\s\S]*?@page[\s\S]*?<\/style>/gi, canonicalSarabanPageStyle);
-                    } else if (contentToProcess.includes('</head>')) {
-                        contentToProcess = contentToProcess.replace('</head>', `${canonicalSarabanPageStyle}</head>`);
-                    }
+                if (!contentToProcess.includes('<style') && contentToProcess.includes('</head>')) {
+                    contentToProcess = contentToProcess.replace('</head>', canonicalSarabanPageStyle + '</head>');
                 }
                 const finalFull = typeof ensureEmptyCellsDashed === 'function' ? ensureEmptyCellsDashed(contentToProcess) : contentToProcess;
                 window.exportHtmlToDocx(finalFull, fileName, options);
@@ -12396,21 +12398,24 @@ ${data.useCustomCover ? `
     </tr>
   </thead>
   <tbody>
-    ${(data.sumUnits521 || []).filter(r => !r.unitType || r.unitType === "experience" || (r.unit || "").includes("ประสบการณ์") || (r.unit || "").includes("ตัวเด็ก")).map(r => {
-                        const resText = (String(r.result || '').includes('ไม่ผ่าน') || String(r.result || '') === '0' || String(r.result || '') === 'false') ? 'ไม่ผ่าน' : 'ผ่าน';
-                        return `<tr>
+    ${(() => {
+                        const exp521 = (data.sumUnits521 || []).filter(r => (r.date || r.unit || r.topic) && (!r.unitType || r.unitType === "experience" || (r.unit || "").includes("ประสบการณ์") || (r.unit || "").includes("ตัวเด็ก")));
+                        if (exp521.length === 0) return `<tr><td style="border:1pt solid #000;padding:4pt;"></td><td style="border:1pt solid #000;padding:4pt;"></td><td style="border:1pt solid #000;padding:4pt;"></td><td style="border:1pt solid #000;padding:4pt;"></td><td style="border:1pt solid #000;padding:4pt;"></td></tr>`;
+                        return exp521.map(r => {
+                            const resText = (String(r.result || '').includes('ไม่ผ่าน') || String(r.result || '') === '0' || String(r.result || '') === 'false') ? 'ไม่ผ่าน' : 'ผ่าน';
+                            return `<tr>
       <td style="border:1pt solid #000;text-align:center;padding:4pt;font-size:16pt;">${toThaiNum(r.date || "")}</td>
-      <td style="border:1pt solid #000;text-align:left;padding:4pt;font-size:16pt;">${toThaiNum(r.unit || "เรื่องราวเกี่ยวกับตัวเด็ก")}</td>
-      <td style="border:1pt solid #000;text-align:left;padding:4pt;font-size:16pt;">${toThaiNum(r.unitSub || "ตัวฉันเอง")}</td>
-      <td style="border:1pt solid #000;text-align:left;padding:4pt;font-size:16pt;">${toThaiNum(r.topic || "ลักษณะของผู้หญิง ผู้ชาย")}</td>
+      <td style="border:1pt solid #000;text-align:left;padding:4pt;font-size:16pt;">${toThaiNum(r.unit || "")}</td>
+      <td style="border:1pt solid #000;text-align:left;padding:4pt;font-size:16pt;">${toThaiNum(r.unitSub || "")}</td>
+      <td style="border:1pt solid #000;text-align:left;padding:4pt;font-size:16pt;">${toThaiNum(r.topic || "")}</td>
       <td style="border:1pt solid #000;text-align:center;padding:4pt;font-weight:bold;font-size:16pt;">${resText}</td>
     </tr>`;
-                    }).join("")}
-    ${(data.sumUnits521 || []).length === 0 ? `<tr><td colspan="5" style="border:1pt solid #000;text-align:center;padding:8pt;color:#999;">ไม่พบข้อมูลสรุปหน่วยการจัดประสบการณ์</td></tr>` : ""}
+                        }).join("");
+                    })()}
   </tbody>
 </table>
 
-<br clear="all" style="page-break-before:always"/>
+${((data.sumUnits521 || []).some(r => (r.date || r.unit || r.topic) && (!r.unitType || r.unitType === "experience" || (r.unit || "").includes("ประสบการณ์") || (r.unit || "").includes("ตัวเด็ก")))) ? '<br clear="all" style="page-break-before:always"/>' : ''}
 
 <!-- ๕.๒.๒ สรุปงานหน่วยการเรียนรู้ -->
 <p style="font-size:16pt;font-weight:bold;text-align:left;margin:8pt 0 6pt 24px;">๕.๒.๒ สรุปงานหน่วยการเรียนรู้ ประจำเดือน${monthName} พ.ศ. ${toThaiNum(yearAd)}</p>
@@ -12444,7 +12449,7 @@ ${data.useCustomCover ? `
 <p style="font-size:16pt;font-weight:bold;text-align:left;margin:8pt 0 6pt 24px;">๕.๒.๓ ตัวอย่างการรายงานหน่วยการจัดประสบการณ์/หน่วยการเรียนรู้</p>
 
 <!-- ตัวอย่างที่ ๑: หน่วยการจัดประสบการณ์ -->
-<div style="margin-top:14pt;">
+${((data.expLessonsList523 && data.expLessonsList523.length > 0) || data.expDate523 || b64Map["expImg1"] || data.expImg1 || b64Map["expCrit1"] || data.expCrit1) ? `<div style="margin-top:14pt;">
   <p style="font-size:16pt;font-weight:bold;text-align:left;margin:6pt 0 4pt 48px;">- ตัวอย่างที่ ๑: หน่วยการจัดประสบการณ์</p>
   <p style="font-size:16pt;line-height:1.25;margin:4pt 0;"><strong>วันที่สอน</strong> ${toThaiNum(data.expDate523 || "๒ กรกฎาคม ๒๕๖๙")}</p>
   <p style="font-size:16pt;line-height:1.25;margin:4pt 0;"><strong>หน่วยจัดประสบการณ์</strong> ${toThaiNum(data.expUnitName523 || "เรื่องราวเกี่ยวกับตัวเด็ก")} <strong>หน่วยที่</strong> ${toThaiNum(data.expUnitSub523 || "๓ ตัวฉันเอง")} <strong>เรื่อง</strong> ${toThaiNum(data.expTopic523 || "ลักษณะของผู้หญิง ผู้ชาย")}</p>
@@ -12483,7 +12488,7 @@ ${data.useCustomCover ? `
     </tbody>
   </table>
   
-  <p style="font-size:16pt;font-weight:bold;margin:12pt 0 6pt 0;">รูปภาพการจัดการเรียนการสอน)</p>
+  <p style="font-size:16pt;font-weight:bold;margin:12pt 0 6pt 0;">รูปภาพการจัดการเรียนการสอน</p>
   <table style="width:100%;border-collapse:collapse;text-align:center;margin-bottom:12pt;">
     <tr>
       <td style="width:50%;padding:4pt;vertical-align:top;">
@@ -12515,6 +12520,11 @@ ${data.useCustomCover ? `
 </div>
 
 <br clear="all" style="page-break-before:always"/>
+` : `
+<div style="margin-top:8pt;margin-bottom:8pt;">
+  <p style="font-size:16pt;font-weight:bold;text-align:left;margin:6pt 0 4pt 48px;">- ตัวอย่างที่ ๑: หน่วยการจัดประสบการณ์</p>
+  <p style="font-size:16pt;line-height:1.25;margin:4pt 0 4pt 48px;">&emsp;ไม่มีการจัดการสอนในหลักสูตร</p>
+</div>`}
 
 <!-- ตัวอย่างที่ ๒: หน่วยการเรียนรู้ -->
 <div style="margin-top:14pt;">
@@ -13083,7 +13093,7 @@ ${(data.week54 || []).map((r, idx) => {
        <span>เฉลี่ย: <strong>${avgPercent}%</strong></span>
       </div>
     </div>
-  ` : '<span style="color:#999; font-style:italic;">ยังไม่ได้บันทึกผลการประเมิน</span>'}
+  ` : (r.result ? toThaiNum(String(r.result)).replace(/\n/g, '<br/>') : '-')}
 </td>
 
     <!-- ภาพประกอบ -->
@@ -13135,7 +13145,7 @@ ${[
         <p>ตำแหน่ง ${sig.pos}</p>
       </td>
     </tr>
-  </table>`).join('')}}
+  </table>`).join('')}
 
 <!-- หน้าคั่นภาคผนวก -->
 <br clear="all" style="page-break-before:always;mso-break-type:section-break"/>
@@ -13301,8 +13311,12 @@ ${data.useCustomCover ? `
 
 
                 // ─── Download ───
-                const finalReportHtml = typeof ensureEmptyCellsDashed === 'function' ? ensureEmptyCellsDashed(html) : html;
-                window.exportHtmlToDocx(finalReportHtml, String(`รายงานผลดำเนินงาน_${period}.doc`).replace(/\.doc$/i, '.docx'));
+                const cleanedReportHtml = html
+                    .replace(/(ประจำจังหวัด[^\s<]+)(?:\s+\1)+/g, '$1')
+                    .replace(/หน่วยบริการหน่วยบริการ/g, 'หน่วยบริการ')
+                    .replace(/อำเภอหน่วยบริการ/g, 'อำเภอ');
+                const finalReportHtml = typeof ensureEmptyCellsDashed === 'function' ? ensureEmptyCellsDashed(cleanedReportHtml) : cleanedReportHtml;
+                window.exportHtmlToDocx(finalReportHtml, `รายงานผลดำเนินงาน_${period}.doc`);
 };
 
             const exportAppendixToWord = () => {
